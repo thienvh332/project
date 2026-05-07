@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================================
+         Module category + privilege (Odoo 19 group hierarchy)
+    ================================================================ -->
+    <record id="module_category_ppm" model="ir.module.category">
+        <field name="name">PPM</field>
+        <field name="description">Project Portfolio Management</field>
+        <field name="sequence">100</field>
+    </record>
+
+    <record id="privilege_ppm_roles" model="res.groups.privilege">
+        <field name="name">PPM Roles</field>
+        <field name="category_id" ref="module_category_ppm"/>
+        <field name="sequence">10</field>
+    </record>
+
+    <!-- ================================================================
+         group_ppm_base: granted to every PPM pool member.
+
+         group_ppm_base grants model-level CRUD on project.project and project.task.
+         Per-project write restriction is enforced by the ir.rules below, which
+         check can_write_project / can_write_task flags — simple related fields
+         from pool_id (set explicitly by admin on the pool form).
+    ================================================================ -->
+    <record id="group_ppm_base" model="res.groups">
+        <field name="name">PPM User</field>
+        <field name="privilege_id" ref="privilege_ppm_roles"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_ppm_task_viewer" model="res.groups">
+        <field name="name">PPM Task Viewer</field>
+        <field name="privilege_id" ref="privilege_ppm_roles"/>
+        <field name="implied_ids" eval="[(4, ref('project_role_pool.group_ppm_base'))]"/>
+    </record>
+
+    <record id="group_ppm_task_writer" model="res.groups">
+        <field name="name">PPM Task Writer</field>
+        <field name="privilege_id" ref="privilege_ppm_roles"/>
+        <field name="implied_ids" eval="[(4, ref('project_role_pool.group_ppm_base'))]"/>
+    </record>
+
+    <!-- ================================================================
+         Record rules — per-project isolation
+
+         Global rules (groups=[(5,0,0)]): ANDed with all other rules for
+         every user. The Python conditional makes them a no-op for non-PPM
+         users (project managers, standard users).
+
+         Group rule (rule_task_ppm_project_todo_compat): counteracts
+         project_todo's task_edition_rule_internal which would otherwise
+         block PPM users from accessing project tasks entirely (see comment
+         on that rule for the full explanation).
+    ================================================================ -->
+
+    <!-- project.project READ -->
+    <record id="rule_project_ppm_read" model="ir.rule">
+        <field name="name">PPM: See only assigned projects</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="domain_force">[('id', 'in', user.ppm_pool_member_ids.mapped('project_id').ids)] if user.has_group('project_role_pool.group_ppm_base') and not user.has_group('base.group_system') and not user.has_group('project.group_project_manager') else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(5, 0, 0)]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- project.project WRITE / UNLINK -->
+    <record id="rule_project_ppm_write" model="ir.rule">
+        <field name="name">PPM: Write projects with capable pool</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="domain_force">[('id', 'in', [m.project_id.id for m in user.ppm_pool_member_ids if m.can_write_project])] if user.has_group('project_role_pool.group_ppm_base') and not user.has_group('base.group_system') and not user.has_group('project.group_project_manager') else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(5, 0, 0)]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <!-- ================================================================
+         project_todo compatibility — group rule
+
+         project_todo defines task_edition_rule_internal on base.group_user:
+             domain: project_id=False AND user_ids∋user AND parent_id=False
+         Since group_ppm_base implies base.group_user, this rule applies to all
+         PPM users and — when ANDed with our global task rules — makes it
+         impossible to access project tasks at all.
+
+         Adding a group rule for group_ppm_base that covers project tasks
+         causes Odoo to OR it with task_edition_rule_internal before the
+         global AND, restoring access:
+             (task_edition_rule_internal OR this rule) AND global_ppm_rules
+    ================================================================ -->
+    <record id="rule_task_ppm_project_todo_compat" model="ir.rule">
+        <field name="name">PPM: Group rule — access tasks in assigned projects</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="domain_force">[('project_id', 'in', user.ppm_pool_member_ids.mapped('project_id').ids)]</field>
+        <field name="groups" eval="[(4, ref('project_role_pool.group_ppm_base'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <!-- project.task READ -->
+    <record id="rule_task_ppm_read" model="ir.rule">
+        <field name="name">PPM: Read tasks in assigned projects</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="domain_force">[('project_id', 'in', user.ppm_pool_member_ids.mapped('project_id').ids)] if user.has_group('project_role_pool.group_ppm_base') and not user.has_group('base.group_system') and not user.has_group('project.group_project_manager') else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(5, 0, 0)]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- project.task WRITE / CREATE -->
+    <record id="rule_task_ppm_write" model="ir.rule">
+        <field name="name">PPM: Write tasks with capable pool</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="domain_force">[('project_id', 'in', [m.project_id.id for m in user.ppm_pool_member_ids if m.can_write_task])] if user.has_group('project_role_pool.group_ppm_base') and not user.has_group('base.group_system') and not user.has_group('project.group_project_manager') else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(5, 0, 0)]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- project.task UNLINK -->
+    <record id="rule_task_ppm_unlink" model="ir.rule">
+        <field name="name">PPM: Delete tasks with capable pool</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="domain_force">[('project_id', 'in', [m.project_id.id for m in user.ppm_pool_member_ids if m.can_unlink_task])] if user.has_group('project_role_pool.group_ppm_base') and not user.has_group('base.group_system') and not user.has_group('project.group_project_manager') else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(5, 0, 0)]"/>
+        <field name="perm_read" eval="0"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <!-- project.role.pool.member visibility -->
+    <record id="rule_pool_member_ppm_own_project" model="ir.rule">
+        <field name="name">PPM: Pool members see only memberships in their projects</field>
+        <field name="model_id" ref="model_project_role_pool_member"/>
+        <field name="domain_force">[('project_id.ppm_pool_member_ids.user_id', '=', user.id)] if user.has_group('project_role_pool.group_ppm_base') and not user.has_group('base.group_system') and not user.has_group('project.group_project_manager') else [(1, '=', 1)]</field>
+        <field name="groups" eval="[(5, 0, 0)]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <record id="rule_pool_member_admin" model="ir.rule">
+        <field name="name">PPM: Admin full access</field>
+        <field name="model_id" ref="model_project_role_pool_member"/>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

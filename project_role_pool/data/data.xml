@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="0">
+    <record id="ppm_master_admin_pool" model="project.role.pool">
+        <field name="name">PPM Master Admin</field>
+        <field name="hierarchy_level">1</field>
+        <field name="is_ppm_master_admin" eval="True"/>
+        <field name="description">
+            System-level pool. Members are automatically added to all projects
+            and cannot be removed as the last active member.
+        </field>
+    </record>
+
+    <record id="ppm_project_manager_pool" model="project.role.pool">
+        <field name="name">PPM Project Manager</field>
+        <field name="hierarchy_level">2</field>
+        <field name="description">
+            High-level pool for project managers. Members have write access to all
+            projects and tasks but do not have access to the Access Pools tab.
+        </field>
+        <field name="capability_group_ids" eval="[(4, ref('project_role_pool.group_ppm_task_writer'))]"/>
+    </record>
+
+    <record id="ppm_member_pool" model="project.role.pool">
+        <field name="name">PPM Member</field>
+        <field name="hierarchy_level">3</field>
+        <field name="description">
+            Default pool for regular users. Members have read access to projects
+            and tasks according to their assigned capability groups and can be
+            added/removed by project managers.
+        </field>
+        <field name="capability_group_ids" eval="[(4, ref('project_role_pool.group_ppm_task_viewer'))]"/>
+    </record>
+</odoo>

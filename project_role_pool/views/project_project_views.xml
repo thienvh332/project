@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+         Make the Project main menu visible to PPM users without requiring
+         project.group_project_user. Adding group_ppm_base here avoids
+         granting project.group_project_user (which has permissive task
+         access rules that would bypass PPM per-project restrictions).
+    -->
+    <record id="project.menu_main_pm" model="ir.ui.menu">
+        <field name="group_ids" eval="[
+            (4, ref('project.group_project_user')),
+            (4, ref('project.group_project_manager')),
+            (4, ref('project_role_pool.group_ppm_base')),
+        ]"/>
+    </record>
+
+    <record id="view_project_form_ppm" model="ir.ui.view">
+        <field name="name">project.project.form.ppm</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <!--
+                Inject helper fields so their values are available in the
+                record eval context: ppm_can_manage_members drives the
+                invisible/readonly on the Access Pools tab; ppm_can_write
+                is read by the JS FormController patch to call switchMode.
+            -->
+            <xpath expr="//sheet" position="inside">
+                <field name="ppm_can_write" invisible="1"/>
+                <field name="ppm_can_manage_members" invisible="1"/>
+            </xpath>
+            <notebook position="inside">
+                <page string="Access Pools"
+                      invisible="not ppm_can_manage_members">
+                    <field name="ppm_pool_member_ids" readonly="not ppm_can_manage_members">
+                        <list editable="bottom">
+                            <field name="user_id"/>
+                            <field name="pool_id"/>
+                            <field name="hierarchy_level"/>
+                            <field name="added_by" readonly="1"/>
+                            <field name="date_added" readonly="1" optional="show"/>
+                        </list>
+                    </field>
+                </page>
+            </notebook>
+        </field>
+    </record>
+</odoo>

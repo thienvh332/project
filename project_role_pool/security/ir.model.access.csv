@@ -1,0 +1,16 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_project_role_pool_user,project.role.pool user,model_project_role_pool,base.group_user,1,0,0,0
+access_project_role_pool_manager,project.role.pool manager,model_project_role_pool,project.group_project_manager,1,1,1,1
+access_project_role_pool_member_ppm,project.role.pool.member ppm,model_project_role_pool_member,project_role_pool.group_ppm_base,1,0,0,0
+access_project_role_pool_member_manager,project.role.pool.member manager,model_project_role_pool_member,project.group_project_manager,1,1,1,1
+access_project_project_ppm_base,project.project ppm_base,project.model_project_project,project_role_pool.group_ppm_base,1,0,0,0
+access_project_task_ppm_base,project.task ppm_base,project.model_project_task,project_role_pool.group_ppm_base,1,0,0,0
+access_project_collaborator_ppm_base,project.collaborator ppm_base,project.model_project_collaborator,project_role_pool.group_ppm_base,1,0,0,0
+access_project_role_ppm_base,project.role ppm_base,project.model_project_role,project_role_pool.group_ppm_base,1,0,0,0
+
+access_project_project_ppm_viewer,project.project ppm_viewer,project.model_project_project,project_role_pool.group_ppm_task_viewer,1,0,0,0
+access_project_task_ppm_viewer,project.task ppm_viewer,project.model_project_task,project_role_pool.group_ppm_task_viewer,1,0,0,0
+access_project_role_pool_member_ppm_viewer,project.role.pool.member.ppm.viewer,model_project_role_pool_member,project_role_pool.group_ppm_task_writer,1,0,0,0
+access_project_project_ppm_writer,project.project ppm_writer,project.model_project_project,project_role_pool.group_ppm_task_writer,1,1,1,1
+access_project_task_ppm_writer,project.task ppm_writer,project.model_project_task,project_role_pool.group_ppm_task_writer,1,1,1,1
+access_project_role_pool_member_ppm_writer,project.role.pool.member.ppm.writer,model_project_role_pool_member,project_role_pool.group_ppm_task_writer,1,1,1,0

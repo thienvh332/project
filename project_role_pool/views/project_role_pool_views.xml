@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_project_role_pool_list" model="ir.ui.view">
+        <field name="name">project.role.pool.list</field>
+        <field name="model">project.role.pool</field>
+        <field name="arch" type="xml">
+            <list string="Role Pools">
+                <field name="name"/>
+                <field name="hierarchy_level"/>
+                <field name="member_count"/>
+                <field name="is_ppm_master_admin"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_project_role_pool_form" model="ir.ui.view">
+        <field name="name">project.role.pool.form</field>
+        <field name="model">project.role.pool</field>
+        <field name="arch" type="xml">
+            <form string="Role Pool">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="hierarchy_level"/>
+                            <field name="is_ppm_master_admin" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="description"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Capability Groups">
+                            <field name="capability_group_ids"
+                                   widget="many2many_tags"
+                                   options="{'no_create': True}"/>
+                        </page>
+                        <page string="Members">
+                            <field name="member_ids">
+                                <list>
+                                    <field name="user_id"/>
+                                    <field name="project_id"/>
+                                    <field name="added_by"/>
+                                    <field name="date_added" readonly="True"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_project_role_pool" model="ir.actions.act_window">
+        <field name="name">Role Pools</field>
+        <field name="res_model">project.role.pool</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_project_role_pool_member_list" model="ir.ui.view">
+        <field name="name">project.role.pool.member.list</field>
+        <field name="model">project.role.pool.member</field>
+        <field name="arch" type="xml">
+            <list string="Pool Members" editable="bottom">
+                <field name="user_id"/>
+                <field name="pool_id"/>
+                <field name="project_id"/>
+                <field name="hierarchy_level"/>
+                <field name="added_by"/>
+                <field name="date_added" optional="show" readonly="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_project_role_pool_member_form" model="ir.ui.view">
+        <field name="name">project.role.pool.member.form</field>
+        <field name="model">project.role.pool.member</field>
+        <field name="arch" type="xml">
+            <form string="Pool Member">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="pool_id"/>
+                            <field name="project_id"/>
+                        </group>
+                        <group>
+                            <field name="added_by" readonly="True"/>
+                            <field name="date_added" readonly="True"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_project_role_pool_member" model="ir.actions.act_window">
+        <field name="name">Pool Members</field>
+        <field name="res_model">project.role.pool.member</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- PPM Security menu under Project settings -->
+    <menuitem id="menu_ppm_security_root"
+              name="PPM Security"
+              parent="project.menu_main_pm"
+              sequence="100"
+              groups="project.group_project_manager"/>
+
+    <menuitem id="menu_ppm_role_pools"
+              name="Role Pools"
+              parent="menu_ppm_security_root"
+              action="action_project_role_pool"
+              sequence="10"
+              groups="project.group_project_manager"/>
+
+    <menuitem id="menu_ppm_pool_members"
+              name="Pool Members"
+              parent="menu_ppm_security_root"
+              action="action_project_role_pool_member"
+              sequence="20"/>
+</odoo>
